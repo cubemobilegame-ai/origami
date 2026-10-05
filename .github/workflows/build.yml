@@ -96,13 +96,13 @@ jobs:
           cp build/app/outputs/bundle/release/app-release.aab wynik/origami-${{ github.run_number }}.aab
           cp build/app/outputs/flutter-apk/app-release.apk wynik/origami-${{ github.run_number }}.apk
 
-      - name: Sprawdź nazwę pakietu (musi być com.cubemobilegames.emberfall)
+      - name: Sprawdź nazwę pakietu (musi być com.cubemobilegames.origami)
         run: |
           AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2
           PKG=$($AAPT dump packagename build/app/outputs/flutter-apk/app-release.apk)
           echo "Pakiet aplikacji: $PKG"
-          if [ "$PKG" != "com.cubemobilegames.emberfall" ]; then
-            echo "::error::Zła nazwa pakietu: $PKG. Play Console wymaga com.cubemobilegames.emberfall."
+          if [ "$PKG" != "com.cubemobilegames.origami" ]; then
+            echo "::error::Zła nazwa pakietu: $PKG. Play Console wymaga com.cubemobilegames.origami."
             exit 1
           fi
 
@@ -116,7 +116,7 @@ jobs:
       - name: Udostępnij pliki
         uses: actions/upload-artifact@v4
         with:
-          name: emberfall-wersja-${{ github.run_number }}
+          name: origami-wersja-${{ github.run_number }}
           path: wynik/
 
       - name: Przekaż narzędzie testu
@@ -138,7 +138,7 @@ jobs:
       - name: Pobierz zbudowaną aplikację
         uses: actions/download-artifact@v4
         with:
-          name: emberfall-wersja-${{ github.run_number }}
+          name: origami-wersja-${{ github.run_number }}
           path: apk
 
       - name: Pobierz narzędzie testu
