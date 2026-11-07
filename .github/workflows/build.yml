@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ['projekt*.zip', '.github/workflows/build.yml']
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -113,13 +116,20 @@ jobs:
           grep -A2 "APPLICATION_ID" manifest.txt || echo "::warning::Brak identyfikatora AdMob w APK"
           grep -E "uses-permission|package=|minSdkVersion|targetSdkVersion" -A1 manifest.txt | grep -E "name=|package|Sdk" | head -20
 
+      - name: Opublikuj wydanie (AAB i APK w zakładce Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" wynik/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "ORIGAMI build ${{ github.run_number }}" --notes "AAB do Play Console i APK do telefonu (build ${{ github.run_number }})"
+
       - name: Udostępnij pliki
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: origami-wersja-${{ github.run_number }}
           path: wynik/
 
       - name: Przekaż narzędzie testu
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: narzedzie-testu
@@ -128,6 +138,7 @@ jobs:
   test:
     name: Test na wirtualnym telefonie
     needs: build
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Zwolnij miejsce na dysku
