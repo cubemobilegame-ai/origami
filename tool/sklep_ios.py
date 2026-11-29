@@ -275,8 +275,42 @@ def store():
             print("Zrzuty wgrane:", loc, dtype)
 
 
+def extras():
+    """Kategoria, prawa autorskie, ocena wieku – każdy krok osobno, błąd nie przerywa reszty."""
+    def safe(name, fn):
+        try:
+            fn(); print("OK:", name)
+        except Exception as e:
+            print("POMINIĘTO:", name, "-", str(e)[:300])
+    vers = api("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10")["data"]
+    ver = next(v for v in vers if v["attributes"]["appStoreState"] in
+               ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"))
+    vid = ver["id"]
+    safe("prawa autorskie", lambda: api("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions",
+         "id": vid, "attributes": {"copyright": "2026 Cube Mobile Games"}}}))
+    infos = api("GET", f"/v1/apps/{APP_ID}/appInfos")["data"]
+    info = infos[0]
+    safe("kategoria Gry > Łamigłówki / Swobodne", lambda: api("PATCH", f"/v1/appInfos/{info['id']}", {"data": {
+         "type": "appInfos", "id": info["id"], "relationships": {
+         "primaryCategory": {"data": {"type": "appCategories", "id": "GAMES"}},
+         "primarySubcategoryOne": {"data": {"type": "appCategories", "id": "GAMES_PUZZLE"}},
+         "primarySubcategoryTwo": {"data": {"type": "appCategories", "id": "GAMES_CASUAL"}}}}}))
+    def age():
+        decl = api("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+        a = {k: ("NONE" if isinstance(v, str) or v is None else False) for k, v in (decl.get("attributes") or {}).items()
+             if k not in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
+                          "developerAgeRatingInfoUrl")}
+        for k in list(a):
+            if k in ("advertising",):
+                a[k] = True
+        api("PATCH", f"/v1/ageRatingDeclarations/{decl['id']}", {"data": {"type": "ageRatingDeclarations",
+            "id": decl["id"], "attributes": a}})
+    safe("ocena wieku (brak treści dla dorosłych, są reklamy)", age)
+
+
 if __name__ == "__main__":
     asyncio.run(capture())
     asyncio.run(compose())
     store()
+    extras()
     print("GOTOWE")
