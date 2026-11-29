@@ -91,8 +91,9 @@ if podfile.exists():
 # ---------- ikony iOS (bez przezroczystości – wymóg Apple) ----------
 pub = root / "pubspec.yaml"
 s = pub.read_text(encoding="utf-8")
+s = s.replace("  android: true\n", "  android: false\n", 1)  # tu budujemy tylko iOS
 if "  ios: false\n" in s:
     s = s.replace("  ios: false\n", "  ios: true\n  remove_alpha_ios: true\n", 1)
-    pub.write_text(s, encoding="utf-8")
+pub.write_text(s, encoding="utf-8")
 
 print("iOS dostosowany. Pakiet: " + pakiet + ", AdMob App ID (iOS): " + app_id + ", zespół: " + TEAM_ID)
